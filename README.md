@@ -20,15 +20,17 @@ Em vez de desistir, baixar o padrão de qualidade ou entrar em loop infinito qua
 | **Remoção automática de segredos e dados pessoais** | Remove chaves de API, tokens, senhas, caminhos locais e nomes internos de repositórios antes de qualquer busca externa. |
 | **Aprovação humana em cada passo** | Exige confirmação explícita antes de executar ferramentas externas, instalar dependências, gerar custos ou editar configurações globais. |
 | **Memória de métodos verificados** | Registra somente soluções que o usuário testou e confirmou como satisfatórias. Nunca palpites não verificados. |
-| **Promoção segura para skill** | Sugere promover métodos comprovados (`Uso >= 5` e `Melhorias >= 2`) para skills independentes somente com aprovação do usuário e prévia do diff. |
+| **Memória com formato verificável** | Entradas com campos fixos e tipos conferidos por `scripts/validate_methods.py`. Contadores incrementados pelo script, nunca à mão. |
+| **Classificação do bloqueio** | Erro de API, limite de taxa, login, permissão, dado ausente, saída divergente ou desconhecido, cada um com primeira ação e condição de parada próprias. |
+| **Promoção segura para skill** | Sugere promover métodos comprovados (`Uso >= 5` e `Melhorias >= 2`) para skills independentes somente com aprovação do usuário e prévia do diff. A elegibilidade é calculada pelo validador. |
 
 ---
 
 ## Segurança e confiança
 
-Este repositório contém **apenas templates e instruções em Markdown legíveis**:
+Este repositório contém **templates e instruções em Markdown legíveis**, mais um script de validação em Python puro (só biblioteca padrão, sem dependências):
 
-- **Sem scripts executáveis, binários ou hooks ocultos.**
+- **Sem binários ou hooks ocultos.**
 - **Sem telemetria, rastreamento ou coleta externa de dados.**
 - **Sem modificação silenciosa** do seu `AGENTS.md` global ou de arquivos do sistema sem mostrar a mudança exata antes.
 
@@ -43,8 +45,11 @@ Coloque `SKILL.md` e `templates/method.md` no diretório de skills do Muse:
 ```text
 ~/.muse/skills/muse-active-learning/
 ├── SKILL.md
+├── scripts/
+│   └── validate_methods.py
 └── templates/
-    └── method.md
+    ├── method.md
+    └── method.schema.json
 ```
 
 ### Passo 2: Inicializar o arquivo de memória local
@@ -64,7 +69,8 @@ Tarefa bloqueada / Saída fora do escopo / Prestes a dizer "não consigo"
                        │
                        ▼
          [1] Classificar o bloqueio
-         (Pergunta geral? Login do usuário? Técnico?)
+         (ERRO_API, LIMITE_TAXA, LOGIN, PERMISSAO, DADO_AUSENTE,
+          SAIDA_DIVERGENTE ou DESCONHECIDO)
                        │
                        ▼
          [2] Consultar memory/methods.md
@@ -80,7 +86,33 @@ Tarefa bloqueada / Saída fora do escopo / Prestes a dizer "não consigo"
                        │
                        ▼
          [5] Salvar o método verificado na memória
+         (Rodar scripts/validate_methods.py; só vale se retornar VÁLIDO)
 ```
+
+## Classificação do bloqueio
+
+| Tipo | Quando usar |
+| --- | --- |
+| `ERRO_API` | Erro 4xx ou 5xx, timeout, resposta inválida |
+| `LIMITE_TAXA` | Erro 429, quota excedida |
+| `LOGIN` | Erro 401, OAuth, CAPTCHA, 2FA, sessão expirada |
+| `PERMISSAO` | Erro 403 por escopo, acesso negado |
+| `DADO_AUSENTE` | Arquivo, informação ou dado de entrada ausente |
+| `SAIDA_DIVERGENTE` | Resultado fora do escopo confirmado |
+| `DESCONHECIDO` | Nenhum sinal acima |
+
+Cada tipo tem primeira ação e condição de parada próprias em `SKILL.md`. Login e dado ausente são ações do usuário: o Muse diz o que falta e aguarda, sem inventar o valor.
+
+## Validador da memória
+
+```bash
+python3 scripts/validate_methods.py memory/methods.md
+python3 scripts/validate_methods.py memory/methods.md --check-promotion
+python3 scripts/validate_methods.py memory/methods.md --bump-usage "Nome do método"
+python3 scripts/validate_methods.py memory/methods.md --bump-improvement "Nome do método"
+```
+
+O validador confere campos obrigatórios, contadores inteiros, data válida em AAAA-MM-DD e status de promoção. A promoção só é proposta quando ele confirma elegibilidade: uso no mínimo 5, melhorias no mínimo 2 e status ainda `Não proposto`.
 
 ---
 
