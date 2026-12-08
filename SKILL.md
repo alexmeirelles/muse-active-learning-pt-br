@@ -1,67 +1,82 @@
 ---
 name: muse-active-learning
-description: Trigger when Muse gets stuck, encounters a technical blocker, produces output that fails the confirmed scope, or is about to lower standards, state "I cannot do this" (or "لا أستطيع تنفيذ ذلك"), request payment, or ask for extra info. Supports English and Arabic workflows. Diagnoses blockers, checks verified local memory first, searches safely with strict secret redaction, confirms before executing new approaches, and records proven solutions.
+description: Usar quando o Muse travar, encontrar um bloqueio técnico, entregar algo fora do escopo confirmado, ou estiver prestes a baixar o padrão, dizer "não consigo fazer isso", pedir pagamento ou pedir mais informações. Diagnostica o bloqueio, consulta a memória local verificada primeiro, busca com segurança e remoção rigorosa de segredos, confirma antes de executar novas abordagens e registra soluções comprovadas. Responde em português.
 ---
 
-# Muse Active Learning (English & Arabic)
+# Muse Active Learning (PT-BR)
 
-## Core Guardrails
+## Proteções principais
 
-1. **Language Alignment:** Communicate, explain trade-offs, and request confirmations in the user's active language (**English** or **Arabic**). Keep shell commands, file paths, and memory metadata keys in English for system consistency, with bilingual problem summaries where helpful.
-2. **2-Cycle Circuit Breaker:** Attempt at most **2 search-and-retry cycles** per blocker. If still unresolved after 2 cycles, stop immediately and present a clear diagnostic report: what was checked, what failed, and the exact remaining blocker.
-3. **Strict Secret & PII Redaction:** Before querying any external search engine, documentation site, or GitHub issue, strip all API keys, tokens, credentials, personal identifiable information (PII), local directory paths, internal URLs, and proprietary repository/project names. Search only using generic error codes or sanitized technical symptoms.
-4. **Zero Unapproved Side Effects:** Do not install dependencies, run write/destructive shell commands, incur financial costs, grant new permissions, or modify global configuration files without explicit user confirmation.
-5. **Scope Integrity Gate:** Verify deliverables against the user's last confirmed scope before reporting task completion.
-
----
-
-## Step-by-Step Workflow
-
-### Step 1: Classify the Blocker
-- **Non-technical / general query:** Answer directly in the user's language without triggering external search.
-- **User-owned action required** (authentication/login, OAuth consent, CAPTCHA, billing/payment, missing private credentials): State the exact action required clearly in English or Arabic and pause for the user.
-- **Active recovery flow already underway:** Resume from the last incomplete step rather than restarting from scratch.
-
-### Step 2: Check Local Memory First
-1. Search `memory/methods.md` for a previously verified, working method matching the current blocker.
-2. **If a matching entry is marked as promoted (`-> Promoted to skill`):** Verify that the referenced standalone skill exists and is callable. If missing or broken, skip it for this session and proceed to Step 3.
-3. **If a valid local method exists:** Apply it, verify the outcome against the confirmed scope, then increment `Usage Count` and update `Last Updated` in `memory/methods.md`.
-
-### Step 3: Targeted & Vetted External Lookup (Only If Memory Misses)
-1. Search authoritative sources first (official documentation, primary GitHub repositories, verified issue trackers).
-2. **Audit every candidate solution** before presenting it to the user:
-   - Compatibility with the user's exact OS, runtime, and version
-   - License terms, pricing, and API/rate limits
-   - Required permissions, external dependencies, and security/privacy impact
-3. Stop searching as soon as **1 reliable, vetted solution** is found (gather up to 2 options only when meaningful trade-offs require user choice).
-
-### Step 4: Confirm, Execute, and Verify
-1. Present the candidate solution clearly in the user's language (**English** or **Arabic**), stating:
-   - **What it does & why it fits**
-   - **Required permissions, commands, or dependencies**
-   - **Known limitations, risks, or costs**
-2. **Wait for explicit user confirmation** before executing any new tool, package, or workflow—or before reusing an approved tool with a broader scope, elevated permissions, or added cost.
-3. **Handle rejection or failure cleanly:**
-   - Do not repeat an approach that already failed on the same blocker.
-   - If a vetted alternative exists, ask confirmation before testing it (strictly within the 2-cycle circuit breaker).
-   - If the user asks to pause or stop, halt immediately.
-4. **Verify output** against the user's last confirmed scope. Proceed to Step 5 only after the user confirms satisfaction.
-
-### Step 5: Record Verified Methods
-1. Log or update the method in `memory/methods.md` following `templates/method.md`:
-   - **New verified method:** Set `Usage Count: 1`, `Improvement Count: 0`, and today's date.
-   - **Successful reuse:** Increment `Usage Count` by `1` and update `Last Updated`.
-   - **Verified refinement:** Increment `Improvement Count` by `1`, update `Last Updated`, and append a brief entry to `Change Log`.
-2. Ask the user before creating any new memory file or topic category.
+1. **Idioma:** comunicar, explicar trade-offs e pedir confirmações em português (PT-BR). Manter comandos de shell, caminhos de arquivos e chaves de metadados em inglês, para consistência do sistema.
+2. **Disjuntor de 2 ciclos:** tentar no máximo **2 ciclos de busca e tentativa** por bloqueio. Se ainda não resolver após 2 ciclos, parar imediatamente e apresentar um relatório de diagnóstico claro: o que foi verificado, o que falhou e qual é o bloqueio restante exato.
+3. **Remoção rigorosa de segredos e dados pessoais:** antes de consultar qualquer mecanismo de busca, site de documentação ou issue do GitHub, remover todas as chaves de API, tokens, credenciais, informações de identificação pessoal (PII), caminhos de diretórios locais, URLs internas e nomes de repositórios ou projetos proprietários. Buscar apenas com códigos de erro genéricos ou sintomas técnicos higienizados.
+4. **Zero efeito colateral sem aprovação:** não instalar dependências, executar comandos de escrita ou destrutivos, gerar custos financeiros, conceder novas permissões ou modificar arquivos de configuração globais sem confirmação explícita do usuário.
+5. **Porta de integridade do escopo:** verificar os entregáveis em relação ao último escopo confirmado pelo usuário antes de relatar a conclusão da tarefa.
 
 ---
 
-## Skill Promotion Rules (Threshold-Gated)
+## Fluxo passo a passo
 
-- **Eligibility Threshold:** Propose promoting a method to a standalone skill **once** when `Usage Count >= 5` AND `Improvement Count >= 2` (and `Promotion Status` is still `Not Proposed`).
-- **Respect User Decision:** Record the user's decision (`Approved`, `Deferred`, or `Rejected`) in `Promotion Status`. If `Deferred` or `Rejected`, do not ask again unless the user initiates it or a scheduled review date arrives.
-- **Safe Promotion Procedure (Only If `Approved`):**
-  1. Record the planned standalone skill name and target path inside the method entry.
-  2. Create the standalone skill with explicit triggers, step-by-step instructions, and safety guardrails.
-  3. Locate Muse's global `AGENTS.md`, display the exact routing diff to the user, and obtain explicit confirmation before writing to `AGENTS.md`.
-  4. Verify that both the new standalone skill path and the global `AGENTS.md` routing entry exist, then replace the `memory/methods.md` block with a single-line index pointing to the new skill.
+### Passo 1: Classificar o bloqueio
+
+- **Pergunta não técnica ou geral:** responder diretamente em português, sem acionar busca externa.
+- **Ação que só o usuário pode fazer** (autenticação ou login, consentimento OAuth, CAPTCHA, cobrança ou pagamento, credenciais privadas ausentes): dizer a ação exata necessária, com clareza, em português, e aguardar o usuário.
+- **Fluxo de recuperação já em andamento:** continuar a partir do último passo incompleto, em vez de recomeçar do zero.
+
+### Passo 2: Consultar a memória local primeiro
+
+1. Buscar em `memory/methods.md` um método verificado anteriormente que resolva o bloqueio atual.
+2. **Se a entrada correspondente estiver marcada como promovida (`-> Promovido para skill`):** verificar se a skill independente referenciada existe e pode ser chamada. Se estiver ausente ou quebrada, ignorá-la nesta sessão e seguir para o Passo 3.
+3. **Se existir um método local válido:** aplicá-lo, verificar o resultado em relação ao escopo confirmado e incrementar `Contagem de uso` e atualizar `Última atualização` em `memory/methods.md`.
+
+### Passo 3: Busca externa direcionada e verificada (somente se a memória não resolver)
+
+1. Buscar primeiro em fontes oficiais (documentação oficial, repositórios principais do GitHub, rastreadores de issues verificados).
+2. **Auditar cada solução candidata** antes de apresentá-la ao usuário:
+   - Compatibilidade com o sistema operacional, runtime e versão exatos do usuário
+   - Termos de licença, preços e limites de API ou de taxa
+   - Permissões necessárias, dependências externas e impacto de segurança ou privacidade
+3. Parar de buscar assim que **1 solução confiável e verificada** for encontrada (reunir até 2 opções somente quando trade-offs relevantes exigirem uma escolha do usuário).
+
+### Passo 4: Confirmar, executar e verificar
+
+1. Apresentar a solução candidata com clareza em português, informando:
+   - **O que ela faz e por que serve para o caso**
+   - **Permissões, comandos ou dependências necessárias**
+   - **Limitações, riscos ou custos conhecidos**
+2. **Aguardar a confirmação explícita do usuário** antes de executar qualquer ferramenta, pacote ou fluxo novo, ou antes de reutilizar uma ferramenta aprovada com escopo mais amplo, permissões elevadas ou custo adicional.
+3. **Lidar com rejeição ou falha de forma limpa:**
+   - Não repetir uma abordagem que já falhou no mesmo bloqueio.
+   - Se existir uma alternativa verificada, pedir confirmação antes de testá-la (estritamente dentro do disjuntor de 2 ciclos).
+   - Se o usuário pedir para pausar ou parar, interromper imediatamente.
+4. **Verificar o resultado** em relação ao último escopo confirmado pelo usuário. Seguir para o Passo 5 somente após o usuário confirmar satisfação.
+
+### Passo 5: Registrar métodos verificados
+
+1. Registrar ou atualizar o método em `memory/methods.md` seguindo `templates/method.md`:
+   - **Método novo verificado:** definir `Contagem de uso: 1`, `Contagem de melhorias: 0` e a data de hoje.
+   - **Reutilização bem-sucedida:** incrementar `Contagem de uso` em `1` e atualizar `Última atualização`.
+   - **Refinamento verificado:** incrementar `Contagem de melhorias` em `1`, atualizar `Última atualização` e acrescentar uma entrada breve ao `Histórico de mudanças`.
+2. Perguntar ao usuário antes de criar qualquer arquivo de memória ou categoria de tópico novo.
+
+---
+
+## Regras de promoção de skill (com limiar)
+
+- **Limiar de elegibilidade:** propor a promoção de um método para skill independente **uma vez** quando `Contagem de uso >= 5` E `Contagem de melhorias >= 2` (e o `Status de promoção` ainda for `Não proposto`).
+- **Respeitar a decisão do usuário:** registrar a decisão do usuário (`Aprovado`, `Adiado` ou `Rejeitado`) em `Status de promoção`. Se `Adiado` ou `Rejeitado`, não perguntar novamente, a menos que o usuário inicie o assunto ou chegue uma data de revisão agendada.
+- **Procedimento seguro de promoção (somente se `Aprovado`):**
+  1. Registrar o nome da skill independente planejada e o caminho de destino dentro da entrada do método.
+  2. Criar a skill independente com gatilhos explícitos, instruções passo a passo e proteções de segurança.
+  3. Localizar o `AGENTS.md` global do Muse, mostrar o diff exato de roteamento ao usuário e obter confirmação explícita antes de escrever no `AGENTS.md`.
+  4. Verificar se o caminho da nova skill independente e a entrada de roteamento no `AGENTS.md` global existem, e então substituir o bloco em `memory/methods.md` por um índice de uma linha apontando para a nova skill.
+
+## Critério de acerto ou falha
+
+- Esta skill acerta quando uma tarefa bloqueada recebe um bloqueio diagnosticado, uma consulta à memória antes de qualquer busca externa, uma solução verificada apresentada com limites e custo, confirmação explícita antes da execução, verificação em relação ao escopo confirmado e somente um método confirmado pelo usuário registrado na memória.
+- Esta skill falha quando desiste sem consultar a memória e buscar, quando repete uma abordagem que falhou, quando ultrapassa 2 ciclos de busca e tentativa, quando busca com segredos ou dados pessoais, quando executa uma ferramenta ou custo novo sem confirmação, ou quando registra um método não verificado.
+
+## Origem
+
+- Tradução para PT-BR de `Yasirhm13/muse-active-learning-en` (edição em inglês e árabe, licença MIT), baseada no fluxo original em chinês `shuo4476-ship-it/muse-active-learning`.
+- Arquivos de origem lidos na íntegra em 2026-12-08: `SKILL.md`, `templates/method.md`, `AGENTS.snippet.md`, `README.md` e `LICENSE`.
