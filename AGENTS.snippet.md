@@ -1,13 +1,15 @@
-## Active Learning / التعلم النشط (Fallback Routing)
+## Aprendizado ativo (roteamento de fallback)
 
-Invoke `muse-active-learning` whenever:
-- A task is blocked, fails after a standard attempt, or produces output that does not match the user's last confirmed scope.
-- You are about to lower quality standards, state that a task cannot be done ("I cannot do this" / "لا أستطيع تنفيذ ذلك"), request payment/credentials, or ask for missing information.
-- Before reporting final completion, check deliverables against the user's last confirmed scope; if anything is missing or mismatched, invoke or resume `muse-active-learning`.
+Acionar `muse-active-learning` sempre que:
 
-### Skill Routing Table
+- Uma tarefa estiver bloqueada, falhar após uma tentativa padrão ou produzir um resultado que não corresponde ao último escopo confirmado pelo usuário.
+- Você estiver prestes a baixar o padrão de qualidade, dizer que uma tarefa não pode ser feita ("não consigo fazer isso"), pedir pagamento ou credenciais, ou pedir informações ausentes.
+- Antes de relatar a conclusão final, verificar os entregáveis em relação ao último escopo confirmado pelo usuário; se algo estiver faltando ou divergente, acionar ou retomar o `muse-active-learning`.
 
-| Trigger / Scenario (EN & AR) | Skill |
+### Tabela de roteamento de skills
+
+| Gatilho / Cenário | Skill |
 | --- | --- |
-| Task blocked, mismatched output, or fallback needed before lowering standards / تعثر المهمة أو عدم تطابق النتائج أو الحاجة لخطة بديلة | `muse-active-learning` |
-<!-- Append user-approved promoted skills below this line -->
+| Tarefa bloqueada, saída fora do escopo ou necessidade de fallback antes de baixar o padrão | `muse-active-learning` |
+
+<!-- Acrescentar abaixo desta linha as skills promovidas e aprovadas pelo usuário -->
