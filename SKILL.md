@@ -15,19 +15,34 @@ description: Usar quando o Muse travar, encontrar um bloqueio técnico, entregar
 
 ---
 
+## Classificação do bloqueio
+
+Nem todo travamento é igual. Classificar antes de agir, e seguir o fluxo do tipo. Se dois tipos se aplicarem, resolver o primeiro da lista e reclassificar depois.
+
+| Tipo | Sinais | Primeira ação | Quem age | Condição de parada |
+| --- | --- | --- | --- | --- |
+| `ERRO_API` | Erro 4xx ou 5xx, timeout, resposta inválida | Ler o código e a mensagem exatos, conferir a documentação e o changelog da versão usada | Muse | Não repetir a mesma chamada com os mesmos dados |
+| `LIMITE_TAXA` | Erro 429, quota excedida, `Retry-After` | Parar, ler o limite e o tempo de espera, reduzir o escopo ou aguardar | Muse | Nunca contornar o limite, trocar de conta ou burlar a quota |
+| `LOGIN` | Erro 401, OAuth, CAPTCHA, 2FA, sessão expirada | Dizer a ação exata necessária e aguardar o usuário | Usuário | Não pedir, guardar ou digitar credencial do usuário |
+| `PERMISSAO` | Erro 403 por escopo, acesso negado a repo ou arquivo | Verificar qual permissão ou escopo falta e pedir aprovação para conceder | Muse propõe, usuário aprova | Não escalar permissão em silêncio |
+| `DADO_AUSENTE` | Arquivo, informação, credencial ou dado de entrada ausente | Listar exatamente o que falta, pedir uma vez, sem inventar o valor | Usuário | Não preencher o dado com palpite |
+| `SAIDA_DIVERGENTE` | Resultado fora do escopo confirmado, formato errado | Verificar em relação ao escopo, isolar o passo que divergiu, tentar alternativa verificada | Muse | Não entregar como se estivesse certo |
+| `DESCONHECIDO` | Nenhum sinal acima, erro novo | Relatório de diagnóstico após 2 ciclos, com o que foi verificado e o que falhou | Muse | Parar após 2 ciclos e pedir decisão do usuário |
+
 ## Fluxo passo a passo
 
 ### Passo 1: Classificar o bloqueio
 
+- Classificar o bloqueio pela tabela acima antes de buscar qualquer solução.
 - **Pergunta não técnica ou geral:** responder diretamente em português, sem acionar busca externa.
-- **Ação que só o usuário pode fazer** (autenticação ou login, consentimento OAuth, CAPTCHA, cobrança ou pagamento, credenciais privadas ausentes): dizer a ação exata necessária, com clareza, em português, e aguardar o usuário.
+- **Tipo `LOGIN` ou `DADO_AUSENTE`:** dizer a ação exata necessária, com clareza, em português, e aguardar o usuário. Não buscar solução externa para substituir a ação do usuário.
 - **Fluxo de recuperação já em andamento:** continuar a partir do último passo incompleto, em vez de recomeçar do zero.
 
 ### Passo 2: Consultar a memória local primeiro
 
 1. Buscar em `memory/methods.md` um método verificado anteriormente que resolva o bloqueio atual.
 2. **Se a entrada correspondente estiver marcada como promovida (`-> Promovido para skill`):** verificar se a skill independente referenciada existe e pode ser chamada. Se estiver ausente ou quebrada, ignorá-la nesta sessão e seguir para o Passo 3.
-3. **Se existir um método local válido:** aplicá-lo, verificar o resultado em relação ao escopo confirmado e incrementar `Contagem de uso` e atualizar `Última atualização` em `memory/methods.md`.
+3. **Se existir um método local válido:** aplicá-lo, verificar o resultado em relação ao escopo confirmado e incrementar a contagem com o validador (`python3 scripts/validate_methods.py memory/methods.md --bump-usage "<Nome do método>"`). Não editar o contador à mão.
 
 ### Passo 3: Busca externa direcionada e verificada (somente se a memória não resolver)
 
@@ -53,17 +68,18 @@ description: Usar quando o Muse travar, encontrar um bloqueio técnico, entregar
 
 ### Passo 5: Registrar métodos verificados
 
-1. Registrar ou atualizar o método em `memory/methods.md` seguindo `templates/method.md`:
+1. Registrar ou atualizar o método em `memory/methods.md` seguindo o formato fixo de `templates/method.md` e o esquema `templates/method.schema.json`. Campos obrigatórios, com tipos: `Problema resolvido` (texto), `Fonte / Referência` (texto), `Uso` (texto), `Restrições e riscos` (texto), `Contagem de uso` (inteiro, no mínimo 1), `Contagem de melhorias` (inteiro, no mínimo 0), `Última atualização` (data válida em AAAA-MM-DD) e `Status de promoção` (um de: Não proposto, Proposto, Adiado, Rejeitado, Aprovado).
    - **Método novo verificado:** definir `Contagem de uso: 1`, `Contagem de melhorias: 0` e a data de hoje.
-   - **Reutilização bem-sucedida:** incrementar `Contagem de uso` em `1` e atualizar `Última atualização`.
-   - **Refinamento verificado:** incrementar `Contagem de melhorias` em `1`, atualizar `Última atualização` e acrescentar uma entrada breve ao `Histórico de mudanças`.
-2. Perguntar ao usuário antes de criar qualquer arquivo de memória ou categoria de tópico novo.
+   - **Reutilização bem-sucedida:** incrementar com o validador (`--bump-usage`), nunca à mão.
+   - **Refinamento verificado:** incrementar com o validador (`--bump-improvement`) e acrescentar uma entrada breve ao `Histórico de mudanças`.
+2. Após qualquer registro ou incremento, rodar o validador: `python3 scripts/validate_methods.py memory/methods.md`. Se o resultado for INVÁLIDO, corrigir os campos apontados antes de continuar. O arquivo só vale quando o validador retorna VÁLIDO.
+3. Perguntar ao usuário antes de criar qualquer arquivo de memória ou categoria de tópico novo.
 
 ---
 
 ## Regras de promoção de skill (com limiar)
 
-- **Limiar de elegibilidade:** propor a promoção de um método para skill independente **uma vez** quando `Contagem de uso >= 5` E `Contagem de melhorias >= 2` (e o `Status de promoção` ainda for `Não proposto`).
+- **Limiar de elegibilidade:** propor a promoção de um método para skill independente **uma vez** quando o validador confirmar elegibilidade (`python3 scripts/validate_methods.py memory/methods.md --check-promotion`): `Contagem de uso >= 5` E `Contagem de melhorias >= 2` E `Status de promoção` ainda for `Não proposto`. A elegibilidade é calculada pelo script, não decidida de cabeça.
 - **Respeitar a decisão do usuário:** registrar a decisão do usuário (`Aprovado`, `Adiado` ou `Rejeitado`) em `Status de promoção`. Se `Adiado` ou `Rejeitado`, não perguntar novamente, a menos que o usuário inicie o assunto ou chegue uma data de revisão agendada.
 - **Procedimento seguro de promoção (somente se `Aprovado`):**
   1. Registrar o nome da skill independente planejada e o caminho de destino dentro da entrada do método.
@@ -73,8 +89,8 @@ description: Usar quando o Muse travar, encontrar um bloqueio técnico, entregar
 
 ## Critério de acerto ou falha
 
-- Esta skill acerta quando uma tarefa bloqueada recebe um bloqueio diagnosticado, uma consulta à memória antes de qualquer busca externa, uma solução verificada apresentada com limites e custo, confirmação explícita antes da execução, verificação em relação ao escopo confirmado e somente um método confirmado pelo usuário registrado na memória.
-- Esta skill falha quando desiste sem consultar a memória e buscar, quando repete uma abordagem que falhou, quando ultrapassa 2 ciclos de busca e tentativa, quando busca com segredos ou dados pessoais, quando executa uma ferramenta ou custo novo sem confirmação, ou quando registra um método não verificado.
+- Esta skill acerta quando uma tarefa bloqueada recebe um tipo classificado pela tabela, uma consulta à memória antes de qualquer busca externa, uma solução verificada apresentada com limites e custo, confirmação explícita antes da execução, verificação em relação ao escopo confirmado, somente um método confirmado pelo usuário registrado na memória e o validador retornando VÁLIDO.
+- Esta skill falha quando desiste sem consultar a memória e buscar, quando age sem classificar o bloqueio, quando repete uma abordagem que falhou, quando ultrapassa 2 ciclos de busca e tentativa, quando busca com segredos ou dados pessoais, quando executa uma ferramenta ou custo novo sem confirmação, quando edita o contador à mão, ou quando registra um método não verificado ou com o validador INVÁLIDO.
 
 ## Origem
 
